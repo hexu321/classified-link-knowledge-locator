@@ -22,6 +22,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--json", action="store_true", help="Print machine-readable summary.")
+    parser.add_argument(
+        "--exclude-dir", action="append", default=[], metavar="RELATIVE_DIR",
+        help="Exclude a root-relative subtree from this index; repeatable.",
+    )
     return parser.parse_args()
 
 
@@ -222,10 +226,21 @@ def index_file(conn: sqlite3.Connection, root: Path, path: Path, sha256: str) ->
     return len(chunks)
 
 
+def excluded_subtree(path: Path, root: Path, excluded: list[tuple[str, ...]]) -> bool:
+    relative_parts = tuple(part.casefold() for part in path.relative_to(root).parts[:-1])
+    return any(relative_parts[:len(parts)] == parts for parts in excluded)
+
+
 def main() -> int:
     args = parse_args()
     root = args.root.resolve()
     db = args.db.resolve()
+    excluded = []
+    for raw in args.exclude_dir:
+        parts = tuple(part.casefold() for part in Path(raw.replace("\\", "/")).parts)
+        if not parts or parts[0] in {".", ".."} or ".." in parts or Path(raw).is_absolute():
+            raise SystemExit(f"--exclude-dir requires a root-relative directory: {raw}")
+        excluded.append(parts)
     if not root.is_dir():
         raise SystemExit(f"knowledge root not found: {root}")
 
@@ -240,7 +255,7 @@ def main() -> int:
     chunks_written = 0
 
     for path in sorted(root.rglob("*.md")):
-        if should_skip(path, root):
+        if should_skip(path, root) or excluded_subtree(path, root, excluded):
             continue
         rel_path = path.relative_to(root).as_posix()
         scanned.add(rel_path)
