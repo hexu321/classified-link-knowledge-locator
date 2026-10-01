@@ -63,8 +63,9 @@ RRF 合并、去重
    - 候选“看起来都像”：LLM rerank。
 
 4. **不能把不同搜索器的原始分数直接相加**
-   - 使用名次融合（RRF）。
-   - 脚本输出每一路 rank 和最终 `rrf_score`，方便 LLM 判断。
+   - 先在 chunk 层使用名次融合（RRF）。
+   - 再把同一文档最强的 1～3 个 chunk 按递减权重聚合成文档分数，避免“一篇文档只看第一个命中片段”。
+   - 脚本输出每一路 rank、最终 `rrf_score` 与 `support_chunks`，方便 LLM 判断。
 
 5. **语义搜索不可假装成功**
    - 当前本机如果没有可用 embedding 后端，就明确标记 semantic unavailable。

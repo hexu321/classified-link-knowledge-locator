@@ -65,7 +65,9 @@ query
    ├─ trigram
    └─ semantic（可用时）
           ↓
-         RRF
+     chunk-level RRF
+          ↓
+  document support aggregation
           ↓
       Top 20～40
           ↓
@@ -80,7 +82,7 @@ query
 
 BM25、trigram、cosine similarity 的原始分数不在同一尺度上。
 
-RRF 只依赖“每一路排第几”，适合把异构检索器融合成统一候选列表。
+RRF 只依赖“每一路排第几”，适合先把异构检索器融合成统一 chunk 候选；随后再把同文档最强的 1～3 个 chunk 按递减权重聚合，得到最终文档候选。
 
 默认公式：
 

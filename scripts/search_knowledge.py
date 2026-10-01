@@ -110,15 +110,15 @@ def exact_filename(conn: sqlite3.Connection, variants: list[str], limit: int) ->
     return [item[1] for item in scored[:limit]]
 
 
-def channel_to_documents(rows: list[dict]) -> tuple[dict[str, int], dict[str, dict]]:
+def channel_to_chunks(rows: list[dict]) -> tuple[dict[str, int], dict[str, dict]]:
     ranks: dict[str, int] = {}
     representatives: dict[str, dict] = {}
     for row in rows:
-        path = row["path"]
-        if path in ranks:
+        chunk_id = row["chunk_id"]
+        if chunk_id in ranks:
             continue
-        ranks[path] = len(ranks) + 1
-        representatives[path] = row
+        ranks[chunk_id] = len(ranks) + 1
+        representatives[chunk_id] = row
     return ranks, representatives
 
 
@@ -161,29 +161,68 @@ def main() -> int:
     channel_ranks: dict[str, dict[str, int]] = {}
     representatives: dict[str, dict[str, dict]] = {}
     for name, rows in channels.items():
-        ranks, reps = channel_to_documents(rows)
+        ranks, reps = channel_to_chunks(rows)
         channel_ranks[name] = ranks
         representatives[name] = reps
 
-    all_paths: set[str] = set().union(*(set(ranks) for ranks in channel_ranks.values()))
-    fused: list[dict] = []
-    for path in all_paths:
+    all_chunk_ids: set[str] = set().union(*(set(ranks) for ranks in channel_ranks.values()))
+    chunk_fused: list[dict] = []
+    for chunk_id in all_chunk_ids:
         per_channel = {
-            name: rank_map[path]
+            name: rank_map[chunk_id]
             for name, rank_map in channel_ranks.items()
-            if path in rank_map
+            if chunk_id in rank_map
         }
         rrf_score = sum(1.0 / (RRF_K + rank) for rank in per_channel.values())
         best_channel = min(per_channel, key=lambda name: per_channel[name])
-        row = representatives[best_channel][path]
+        row = representatives[best_channel][chunk_id]
+        chunk_fused.append(
+            {
+                "chunk_id": chunk_id,
+                "path": row["path"],
+                "filename": row["filename"],
+                "heading": row.get("heading") or "",
+                "text": row.get("text") or "",
+                "channels": per_channel,
+                "rrf_score": rrf_score,
+            }
+        )
+    chunk_fused.sort(
+        key=lambda item: (-item["rrf_score"], min(item["channels"].values()), item["filename"], item["chunk_id"])
+    )
+
+    chunks_by_path: dict[str, list[dict]] = defaultdict(list)
+    for item in chunk_fused:
+        chunks_by_path[item["path"]].append(item)
+
+    fused: list[dict] = []
+    support_weights = (1.0, 0.35, 0.15)
+    for path, chunks in chunks_by_path.items():
+        chunks.sort(key=lambda item: -item["rrf_score"])
+        supporting = chunks[: len(support_weights)]
+        document_score = sum(weight * item["rrf_score"] for weight, item in zip(support_weights, supporting))
+        best = supporting[0]
+        document_channels: dict[str, int] = {}
+        for item in chunks:
+            for name, rank in item["channels"].items():
+                document_channels[name] = min(rank, document_channels.get(name, rank))
         fused.append(
             {
                 "path": path,
-                "filename": row["filename"],
-                "heading": row.get("heading") or "",
-                "snippet": snippet(row.get("text") or ""),
-                "channels": per_channel,
-                "rrf_score": round(rrf_score, 8),
+                "filename": best["filename"],
+                "heading": best["heading"],
+                "snippet": snippet(best["text"]),
+                "channels": document_channels,
+                "rrf_score": round(document_score, 8),
+                "support_chunks": [
+                    {
+                        "chunk_id": item["chunk_id"],
+                        "heading": item["heading"],
+                        "snippet": snippet(item["text"], max_chars=240),
+                        "rrf_score": round(item["rrf_score"], 8),
+                    }
+                    for item in supporting
+                ],
             }
         )
 
