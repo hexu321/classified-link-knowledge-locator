@@ -101,13 +101,13 @@ RRF 合并、去重
 
 运行：
 
-在本 Skill 目录执行：
+从工作区根目录执行：
 
 ```bash
-python scripts/index_knowledge.py
+python .windsurf/skills/classified-link-knowledge-locator/scripts/index_knowledge.py
 ```
 
-如果当前工作区仍把本 Skill 放在 `.windsurf/skills/classified-link-knowledge-locator`，则改用该目录下的同一脚本。可用 `--root` 和 `--db` 覆盖默认路径。
+如果本仓库已经是该 Skill 的独立根目录，则改用 `python scripts/index_knowledge.py`。可用 `--root` 和 `--db` 覆盖默认路径。
 
 索引器：
 - 递归扫描 `.md`；
@@ -119,7 +119,7 @@ python scripts/index_knowledge.py
 ### 4. 运行本地候选检索
 
 ```bash
-python scripts/search_knowledge.py \
+python .windsurf/skills/classified-link-knowledge-locator/scripts/search_knowledge.py \
   --query "用户原问题中的核心检索表达" \
   --expand "查询扩展1" \
   --expand "查询扩展2" \
