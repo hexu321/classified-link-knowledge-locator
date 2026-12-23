@@ -2,13 +2,31 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-DEFAULT_DB = Path(r"E:\Flix Windows\_knowledge_search\classified-link-knowledge.sqlite3")
+
+def find_workspace_root() -> Path:
+    env = os.environ.get("FLIX_WINDOWS_ROOT") or os.environ.get("WORKSPACE_ROOT")
+    if env:
+        return Path(env)
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / ".windsurf" / "skills").is_dir():
+            return parent
+    return Path.cwd()
+
+
+DEFAULT_DB = Path(
+    os.environ.get(
+        "CLASSIFIED_LINK_DB",
+        find_workspace_root() / "_knowledge_search" / "classified-link-knowledge.sqlite3",
+    )
+)
 RRF_K = 60
 
 

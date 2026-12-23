@@ -9,17 +9,17 @@ description: 在本地 Markdown 知识库中执行多路检索：DevSpace 精确
 
 默认知识根目录：
 
-`E:\Flix Windows\全新库\A4专题研究\B10个人调整（支援未来！！！）\【学习体系】框架\【学习体系】链接整理：分类`
+`全新库\A4专题研究\B10个人调整（支援未来！！！）\【学习体系】框架\【学习体系】链接整理：分类`
 
 默认派生索引：
 
-`E:\Flix Windows\_knowledge_search\classified-link-knowledge.sqlite3`
+`_knowledge_search\classified-link-knowledge.sqlite3`
 
 Obsidian Markdown 是唯一事实来源；SQLite 索引只是可删除、可重建的搜索缓存。不要为了检索要求用户维护 category/topic/use_case 等 Metadata。
 
 完整设计见：
 
-`E:\Flix Windows\.windsurf\skills\classified-link-knowledge-locator\DESIGN.md`
+`DESIGN.md`
 
 ## 检索总流程
 
@@ -101,10 +101,13 @@ RRF 合并、去重
 
 运行：
 
+在本 Skill 目录执行：
+
 ```bash
-C:/Users/19834/AppData/Local/Programs/Python/Python312/python.exe \
-  "E:/Flix Windows/.windsurf/skills/classified-link-knowledge-locator/scripts/index_knowledge.py"
+python scripts/index_knowledge.py
 ```
+
+如果当前工作区仍把本 Skill 放在 `.windsurf/skills/classified-link-knowledge-locator`，则改用该目录下的同一脚本。可用 `--root` 和 `--db` 覆盖默认路径。
 
 索引器：
 - 递归扫描 `.md`；
@@ -116,8 +119,7 @@ C:/Users/19834/AppData/Local/Programs/Python/Python312/python.exe \
 ### 4. 运行本地候选检索
 
 ```bash
-C:/Users/19834/AppData/Local/Programs/Python/Python312/python.exe \
-  "E:/Flix Windows/.windsurf/skills/classified-link-knowledge-locator/scripts/search_knowledge.py" \
+python scripts/search_knowledge.py \
   --query "用户原问题中的核心检索表达" \
   --expand "查询扩展1" \
   --expand "查询扩展2" \

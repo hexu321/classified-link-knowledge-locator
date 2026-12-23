@@ -3,13 +3,37 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sqlite3
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_ROOT = Path(r"E:\Flix Windows\全新库\A4专题研究\B10个人调整（支援未来！！！）\【学习体系】框架\【学习体系】链接整理：分类")
-DEFAULT_DB = Path(r"E:\Flix Windows\_knowledge_search\classified-link-knowledge.sqlite3")
+
+def find_workspace_root() -> Path:
+    env = os.environ.get("FLIX_WINDOWS_ROOT") or os.environ.get("WORKSPACE_ROOT")
+    if env:
+        return Path(env)
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / ".windsurf" / "skills").is_dir():
+            return parent
+    return Path.cwd()
+
+
+WORKSPACE_ROOT = find_workspace_root()
+DEFAULT_ROOT = Path(
+    os.environ.get(
+        "CLASSIFIED_LINK_ROOT",
+        WORKSPACE_ROOT / "全新库" / "A4专题研究" / "B10个人调整（支援未来！！！）" / "【学习体系】框架" / "【学习体系】链接整理：分类",
+    )
+)
+DEFAULT_DB = Path(
+    os.environ.get(
+        "CLASSIFIED_LINK_DB",
+        WORKSPACE_ROOT / "_knowledge_search" / "classified-link-knowledge.sqlite3",
+    )
+)
 SKIP_DIR_NAMES = {".git", ".obsidian", ".trash", "node_modules", "__pycache__"}
 SKIP_FILE_NAMES = {"【学习体系】链接整理：分类处_已分类.md"}
 TARGET_CHARS = 1000
